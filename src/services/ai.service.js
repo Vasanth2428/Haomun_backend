@@ -15,14 +15,18 @@ const logger = winston.createLogger({
 
 let openai;
 try {
-  if (!OPENAI_API_KEY || OPENAI_API_KEY === 'sk-your-openai-api-key-here') {
-    throw new Error('OpenAI API key not configured');
+  if (!OPENAI_API_KEY || OPENAI_API_KEY.trim() === '' || OPENAI_API_KEY === 'sk-your-openai-api-key-here') {
+    logger.warn('OpenAI API key not configured. AI features will be disabled.');
+    openai = null;
+  } else {
+    openai = new OpenAI({
+      apiKey: OPENAI_API_KEY
+    });
+    logger.info('OpenAI client initialized successfully');
   }
-  openai = new OpenAI({
-    apiKey: OPENAI_API_KEY
-  });
 } catch (error) {
   logger.error('Failed to initialize OpenAI client:', error.message);
+  openai = null;
 }
 
 // Retry logic for OpenAI API calls
@@ -59,7 +63,11 @@ const retryOpenAICall = async (operation, maxRetries = 3) => {
 
 const generateSummary = async (insights) => {
   if (!openai) {
-    throw new Error('OpenAI client not initialized');
+    // Return a basic summary when OpenAI is not available
+    const fallbackSummary = `Based on your ${insights.platform || 'competitive programming'} activity, you've shown strong problem-solving skills. Continue practicing regularly and focus on mastering core algorithms like dynamic programming, graph theory, and data structures. Consider participating in more contests to improve your timing and competitive edge.`;
+    
+    logger.warn('OpenAI not available, returning fallback summary');
+    return fallbackSummary;
   }
   
   try {
@@ -110,17 +118,22 @@ Keep the response concise but informative.`;
     });
     
     // Fallback summary for API failures
-    return `Based on your ${insights.platform} activity over ${insights.timeWindow} days, you've shown strong problem-solving skills. Consider focusing on specific algorithms like dynamic programming and graph theory to improve your competitive programming performance.`;
+    return `Based on your ${insights.platform} activity, you've shown strong problem-solving skills. Consider focusing on specific algorithms like dynamic programming and graph theory to improve your competitive programming performance.`;
   }
 };
 
 const editScrollForge = async (draft, instruction) => {
   if (!openai) {
-    throw new Error('OpenAI client not initialized');
+    // Return original text when OpenAI is not available
+    logger.warn('OpenAI not available, returning original draft');
+    return {
+      newText: draft,
+      error: 'AI editing service not available. Original text preserved.'
+    };
   }
   
   try {
-    const prompt = `You are an expert editor helping refine a competitive programming analysis. 
+    const prompt = `You are an expert editor helping refine a competitive programming analysis.
 
 Original draft:
 ${draft}
@@ -175,9 +188,9 @@ If the instruction cannot be applied to improve the draft, return the original t
     });
     
     // Return original text if editing fails
-    return { 
-      newText: draft, 
-      error: 'Failed to edit scroll with AI. Original text preserved.' 
+    return {
+      newText: draft,
+      error: 'Failed to edit scroll with AI. Original text preserved.'
     };
   }
 };

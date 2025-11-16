@@ -4,7 +4,7 @@ const {
   testBatchPlatformFetcher, 
   testPlatformHealth, 
   validateUnifiedStatsFormat 
-} = require('../services/test/platform-test.service');
+} = require('../../services/test/platform-test.service');
 
 // Configure logger for test operations
 const logger = winston.createLogger({

@@ -1,5 +1,5 @@
 const express = require('express');
-const { testPlatform, testBatch, testHealth } = require('../controllers/test/platform-test.controller');
+const { testPlatform, testBatch, testHealth } = require('../../controllers/test/platform-test.controller');
 
 const router = express.Router();
 
