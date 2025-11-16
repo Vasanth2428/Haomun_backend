@@ -2,22 +2,28 @@
 
 ## 🚀 Quick Deploy Options
 
-### Option 1: Render (Recommended)
+### Option 1: Vercel (Recommended for Serverless)
+1. Create account at [vercel.com](https://vercel.com)
+2. Import project from GitHub
+3. Configure `vercel.json` is already set up
+4. Set environment variables in dashboard
+
+### Option 2: Render (Recommended for Traditional Hosting)
 1. Create account at [render.com](https://render.com)
 2. Connect your GitHub repository
 3. Create new "Web Service"
 4. Configure:
-   - **Build Command**: `cd backend && npm install`
-   - **Start Command**: `cd backend && npm start`
+   - **Build Command**: `npm install`
+   - **Start Command**: `npm start`
    - **Environment**: Node.js
    - **Environment Variables**: Add all required vars (see below)
 
-### Option 2: Railway
+### Option 3: Railway
 1. Create account at [railway.app](https://railway.app)
 2. Deploy from GitHub repository
 3. Add environment variables in dashboard
 
-### Option 3: Heroku
+### Option 4: Heroku
 1. Install Heroku CLI
 2. Run: `heroku create your-app-name`
 3. Add environment variables
@@ -28,7 +34,7 @@
 Add these to your deployment platform:
 
 ```env
-# Server
+# Server Configuration
 NODE_ENV=production
 PORT=5000
 
@@ -39,8 +45,13 @@ MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/haomun?retryWrit
 OPENAI_API_KEY=sk-your_openai_api_key
 OPENAI_MODEL=gpt-4o
 
-# Frontend URLs (update for production)
+# Frontend URLs
+FRONTEND_URL_DEV=http://localhost:3000
 FRONTEND_URL_PROD=https://yourdomain.com
+FRONTEND_URL_STAGING=https://staging.yourdomain.com
+
+# API Configuration (Auto-detected, can override if needed)
+API_BASE_URL=https://your-deployment-url.com
 
 # Security
 SESSION_SECRET=your_secure_session_secret_minimum_32_chars
@@ -53,6 +64,22 @@ RATE_LIMIT_MAX_REQUESTS=100
 # Logging
 LOG_LEVEL=info
 ```
+
+## ✅ Recent Fixes Applied
+
+### CORS & Deployment Issues Fixed:
+- **Enhanced CORS Configuration**: Flexible origin handling for development and production
+- **Auto-Detection**: API base URL auto-detection for different deployment platforms
+- **Development Permissive Mode**: Allow all origins in development for testing
+- **Vercel Support**: Added `vercel.json` configuration
+- **Environment Variable Support**: Support for RENDER_EXTERNAL_URL, VERCEL_URL, etc.
+
+### Configuration Files Updated:
+- `src/utils/api.config.js`: New utility for dynamic API configuration
+- `src/config/env.js`: Enhanced with production detection
+- `src/app.js`: Improved CORS with platform-specific origins
+- `.env` & `.env.example`: Updated with deployment platform variables
+- `vercel.json`: Vercel deployment configuration
 
 ## 🗄️ Database Setup
 

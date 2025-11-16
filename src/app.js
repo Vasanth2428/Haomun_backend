@@ -6,6 +6,7 @@ const morgan = require('morgan');
 const compression = require('compression');
 const winston = require('winston');
 const connectDB = require('./config/db');
+const apiConfig = require('./utils/api.config');
 const insightsRoutes = require('./routes/insights.routes');
 const compareRoutes = require('./routes/compare.routes');
 const scrollforgeRoutes = require('./routes/scrollforge.routes');
@@ -59,26 +60,79 @@ app.use(helmet({
   },
 }));
 
-// CORS configuration
 const corsOptions = {
   origin: function (origin, callback) {
-    const allowedOrigins = [
-      process.env.FRONTEND_URL_DEV || 'http://localhost:3000',
-      process.env.FRONTEND_URL_PROD
+    // Development origins
+    const devOrigins = [
+      'http://localhost:3000',
+      'http://localhost:3001',
+      'http://localhost:5173', // Vite dev server
+      'http://127.0.0.1:3000',
+      'http://127.0.0.1:5173'
+    ];
+    
+    // Production origins from environment
+    const prodOrigins = [
+      process.env.FRONTEND_URL_PROD,
+      process.env.FRONTEND_URL_STAGING,
+      // Vercel deployment patterns
+      'https://your-app.vercel.app',
+      'https://*.vercel.app',
+      'https://*.netlify.app',
+      // Railway/Render deployment patterns
+      'https://*.onrender.com',
+      'https://*.railway.app',
+      // Allow GitHub Pages
+      'https://*.github.io'
     ].filter(Boolean);
     
-    // Allow requests with no origin (mobile apps, Postman, etc.)
-    if (!origin) return callback(null, true);
+    // Merge all allowed origins
+    const allowedOrigins = [...devOrigins, ...prodOrigins];
     
-    if (allowedOrigins.indexOf(origin) !== -1) {
+    // Allow requests with no origin (mobile apps, Postman, etc.)
+    if (!origin) {
+      logger.info('CORS: Allowing request with no origin');
+      return callback(null, true);
+    }
+    
+    // Check if origin is allowed
+    const isAllowed = allowedOrigins.some(allowedOrigin => {
+      if (allowedOrigin.includes('*')) {
+        // Handle wildcard patterns
+        const pattern = allowedOrigin.replace('*.', '').replace('.', '\\.');
+        return new RegExp(`^https?://.*${pattern}$`).test(origin);
+      }
+      return allowedOrigin === origin;
+    });
+    
+    if (isAllowed) {
+      logger.info(`CORS: Allowing request from origin: ${origin}`);
       callback(null, true);
     } else {
       logger.warn(`CORS blocked request from origin: ${origin}`);
-      callback(new Error('Not allowed by CORS'));
+      // In development, be more permissive
+      if (!apiConfig.isProduction()) {
+        logger.info('Development mode: Allowing CORS for development');
+        callback(null, true);
+      } else {
+        callback(new Error('Not allowed by CORS'));
+      }
     }
   },
   credentials: true,
-  optionsSuccessStatus: 200
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
+  allowedHeaders: [
+    'Origin',
+    'X-Requested-With',
+    'Content-Type',
+    'Accept',
+    'Authorization',
+    'Cache-Control',
+    'X-Access-Token'
+  ],
+  exposedHeaders: ['X-Total-Count', 'X-Page-Count'],
+  optionsSuccessStatus: 200,
+  preflightContinue: false
 };
 
 app.use(cors(corsOptions));

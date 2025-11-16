@@ -1,0 +1,1 @@
+{"version": 2, "name": "haomun-backend", "builds": [{"src": "server.js", "use": "@vercel/node"}], "routes": [{"src": "/(.*)", "dest": "/server.js"}], "env": {"NODE_ENV": "production"}, "functions": {"server.js": {"runtime": "nodejs18.x"}}, "regions": ["iad1"]}
